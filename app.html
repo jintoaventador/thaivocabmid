@@ -770,12 +770,15 @@ if('speechSynthesis' in window){
 function speakThai(text){
   if(!('speechSynthesis' in window)){ toast('この端末は音声再生に未対応です'); return; }
   const clean = text.replace(/[（(][^)）]*[)）]/g,'').split('/')[0].trim();
-  speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(clean);
   u.lang = 'th-TH';
   if(thaiVoice) u.voice = thaiVoice;
   u.rate = 0.85;
-  speechSynthesis.speak(u);
+  // cancel() の直後に speak() すると Chrome が無視することがある。
+  // 読み上げ中のときだけ止め、少し待ってから読み上げる(レビュー指摘 中30)
+  const busy = speechSynthesis.speaking || speechSynthesis.pending;
+  if(busy) speechSynthesis.cancel();
+  setTimeout(()=>speechSynthesis.speak(u), busy ? 150 : 0);
   if(!thaiVoice) toast('タイ語音声が端末にない場合、正しく再生されないことがあります');
 }
 
@@ -865,10 +868,27 @@ function readLS(key, fallback){
   catch(e){ return fallback; }
 }
 function mergeProgress(a, b){
-  const out = Object.assign({}, a);
+  // リセットした時刻より古い記録は捨てる。
+  // これが無いと「リセット→空を保存」しても、保存の直前に読み直した
+  // 古い記録と合わさって元に戻る(レビュー指摘 中31)。
+  // 他のタブが古い記録を抱えたまま保存しても、同じ理由で戻らない。
+  const since = readLS('tv_reset_at', 0) || 0;
+  const now = Date.now();
+  // 未来の時刻を持つ記録が入ると、以後その語の学習が常に古い方として
+  // 捨てられ、保存されなくなる。読み込んだ時点で今に丸める(レビュー指摘 低49)
+  const fix = (rec)=>{
+    if((rec.last || 0) > now) return Object.assign({}, rec, {last: now});
+    return rec;
+  };
+  const out = {};
+  for(const [id, rec] of Object.entries(a || {})){
+    if((rec.last || 0) >= since) out[id] = fix(rec);
+  }
   for(const [id, rec] of Object.entries(b || {})){
+    if((rec.last || 0) < since) continue;
+    const r = fix(rec);
     const cur = out[id];
-    if(!cur || (rec.last || 0) >= (cur.last || 0)) out[id] = rec;
+    if(!cur || (r.last || 0) >= (cur.last || 0)) out[id] = r;
   }
   return out;
 }
@@ -2092,6 +2112,8 @@ function renderView(){
     };
     document.getElementById('resetLink').onclick=async()=>{
       if(confirm('全ての学習記録を消去します。よろしいですか？\n\n先に「書き出す」でバックアップを取っておくことをおすすめします。')){
+        // 先にリセット時刻を記録する。これより古い記録は mergeProgress が捨てる
+        try{ localStorage.setItem('tv_reset_at', JSON.stringify(Date.now())); }catch(e){}
         state.progress={}; await saveProgress(); renderAll();
       }
     };
