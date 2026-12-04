@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>タイ語単語帳 v6.3</title>
+<title>タイ語単語帳 v6.5</title>
 <!-- PWA: iPhoneのホーム画面に追加するとフルスクリーンのアプリとして動く -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#1B2E35">
@@ -114,7 +114,13 @@ select.catsel{border:1px solid var(--line);background:var(--panel);color:var(--i
   border-radius:999px;width:30px;height:30px;font-size:13px;cursor:pointer;}
 .example-box.locked{text-align:center;color:var(--ink-soft);font-family:'Zen Kaku Gothic New',sans-serif;font-size:12px;}
 
-.card-controls{display:flex;gap:10px;width:100%;}
+/* 操作のボタンは画面の下に貼り付ける。
+   画面の高さが小さい端末(iPhone SEなど)では、カードをめくると
+   「覚えた」「もう一度」が画面の外に出ていた(レビュー指摘 中25)。
+   sticky なので内容はこの下をスクロールして通る。 */
+.card-controls{display:flex;gap:10px;width:100%;position:sticky;bottom:0;z-index:5;
+  padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-top:4px;
+  background:linear-gradient(to bottom, transparent, var(--bg) 35%);}
 .btn{flex:1;padding:13px 10px;border-radius:14px;border:none;font-size:14px;font-weight:700;cursor:pointer;
   font-family:'Zen Kaku Gothic New',sans-serif;}
 .btn.again{background:#F3E4DD;color:var(--clay);}
@@ -349,6 +355,7 @@ select.catsel{border:1px solid var(--line);background:var(--panel);color:var(--i
 .d-sense{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;}
 .d-sense-head{font-weight:700;color:var(--ink);font-size:15px;margin-bottom:8px;display:flex;gap:6px;align-items:baseline;}
 .d-sense-no{color:var(--clay);font-size:16px;flex:0 0 auto;}
+.d-sense-head.only{margin-bottom:0;}
 .d-ex{position:relative;padding:8px 0 8px 40px;border-top:1px dashed var(--line);}
 .d-sense .d-ex:first-of-type{border-top:none;}
 .d-ex .ex-speak{position:absolute;left:0;top:8px;border:1px solid var(--line);background:var(--bg);
@@ -468,6 +475,11 @@ select.catsel{border:1px solid var(--line);background:var(--panel);color:var(--i
   font-family:'Zen Kaku Gothic New',sans-serif;}
 .auth-note{font-size:10.5px;color:var(--ink-soft);text-align:center;margin-top:12px;line-height:1.6;
   font-family:'Zen Kaku Gothic New',sans-serif;}
+/* 同意の欄は中37。チェックしないと新規登録できない */
+.auth-agree{display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px;
+  font-family:'Zen Kaku Gothic New',sans-serif;font-size:12px;color:var(--ink-soft);line-height:1.6;cursor:pointer;}
+.auth-agree input{margin-top:2px;width:16px;height:16px;flex:0 0 auto;}
+.auth-agree a{color:var(--jade);}
 </style>
 </head>
 <body>
@@ -797,7 +809,7 @@ function lockMsg(){
   if(state.premium && !PAID_STATE.loaded)
     return PAID_STATE.failed ? '⚠ 例文を取得できませんでした（通信環境をご確認ください）'
                              : '⏳ 例文を読み込んでいます…';
-  return '🔒 例文・語義の詳細はプレミアム機能です（基礎レベルは無料）';
+  return '🔒 例文と構成要素はプレミアム機能です（意味・発音は無料）';
 }
 function catsForLevel(level){
   const src = level==='全体' ? VOCAB : VOCAB.filter(v=>v.level===level);
@@ -1101,7 +1113,8 @@ function openDetail(id){
   const sheet = document.getElementById('detailSheet');
   const overlay = document.getElementById('detailOverlay');
   const senses = (w.senses && w.senses.length) ? w.senses : [{no:1, text:w.meaning}];
-  const exAll = exampleAllowed(w) ? allExamples(w.id) : [];
+  const locked = !exampleAllowed(w);
+  const exAll = locked ? [] : allExamples(w.id);
   const comps = COMPONENTS[w.id] || COMPONENTS[String(w.id)] || [];
   const say = w.thai.replace(/"/g,'&quot;');
 
@@ -1128,9 +1141,14 @@ function openDetail(id){
       </div>`;
     });
     const moreBtn = exList.length>INIT ? `<button class="d-more-btn" data-sense="${sn.no}">例文をもっと見る (+${exList.length-INIT})</button>` : '';
+    // 意味は語義が1つでも、例文がロックされていても必ず出す。
+    // 以前は語義が2つ以上のときしか描画せず、かつ準2級以上では
+    // 欄ごとロックの案内に置き換わっていたため、4,277語が
+    // 「タイ語と読みだけ」になっていた(レビュー指摘 中24)。
+    const body = locked ? '' : (exHtml || '<div class="d-ex-empty">例文は今後追加予定です</div>');
     sensesHtml += `<div class="d-sense" data-senseblock="${sn.no}">
-      ${multi ? `<div class="d-sense-head"><span class="d-sense-no">${'①②③④⑤⑥⑦⑧⑨⑩'[sn.no-1]||sn.no}</span>${esc(sn.text)}</div>` : ''}
-      ${exHtml || '<div class="d-ex-empty">例文は今後追加予定です</div>'}
+      <div class="d-sense-head${body||moreBtn?'':' only'}">${multi ? `<span class="d-sense-no">${'①②③④⑤⑥⑦⑧⑨⑩'[sn.no-1]||sn.no}</span>` : ''}${esc(sn.text)}</div>
+      ${body}
       ${moreBtn}
     </div>`;
   });
@@ -1164,7 +1182,6 @@ function openDetail(id){
       ${rows}</div>`;
   }
 
-  const locked = !exampleAllowed(w);
   sheet.innerHTML = `
     <div class="d-top">
       <button class="d-close" id="dClose">✕</button>
@@ -1179,8 +1196,9 @@ function openDetail(id){
     </div>
     ${metaBadgesHtml(w.id)}
     <div class="d-section">
-      <div class="d-sec-label">意味${senses.length>=2?'・例文':'と例文'}</div>
-      ${locked ? `<div class="example-box locked">${esc(lockMsg())}</div>` : sensesHtml}
+      <div class="d-sec-label">意味${locked?'':(senses.length>=2?'・例文':'と例文')}</div>
+      ${sensesHtml}
+      ${locked ? `<div class="example-box locked">${esc(lockMsg())}</div>` : ''}
     </div>
     ${compHtml}
     ${confHtml}
@@ -1836,7 +1854,11 @@ function renderView(){
   }
 
   else if(state.mode==='quiz'){
-    if(list.length<4){
+    // 範囲が4語未満かの判定は「これから始めるとき」だけにする。
+    // 毎回見ていたため、復習モードで正解して範囲が減ると、出題の途中でも
+    // 結果の画面でも「4語必要です」に差し替わっていた(レビュー指摘 中26)。
+    // 選択肢は全語彙から作るので、始まった後は範囲が減っても困らない。
+    if(state.quizSet.length===0 && list.length<4){
       const extra = (state.premium&&state.srsMode)?'復習期限が来た単語が4語未満です。'
                    :(state.premium&&state.hideKnown)?'未記憶の単語が4語未満です。'
                    :state.reviewMode?'復習対象が4語未満です。':'カテゴリの範囲を広げてください。';
@@ -2440,6 +2462,8 @@ function openAuth(){
       <input class="auth-input" id="aEmail" type="email" inputmode="email" autocomplete="email" placeholder="メールアドレス">
       <input class="auth-input" id="aPass" type="password" autocomplete="current-password" placeholder="パスワード(6文字以上)">
       <div class="auth-err" id="aErr" hidden></div>
+      <label class="auth-agree"><input type="checkbox" id="aAgree">
+        <span><a href="./terms.html" target="_blank" rel="noopener">利用規約</a>と<a href="./privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>に同意します</span></label>
       <button class="auth-btn" id="aIn">ログイン</button>
       <button class="auth-btn ghost" id="aUp">新規登録</button>
       <div class="auth-note">この端末に保存済みの学習記録は、ログイン時にクラウドへ引き継がれます。</div>`;
@@ -2460,6 +2484,9 @@ function openAuth(){
       const [m,p] = creds();
       if(!m||!p) return showErr('メールアドレスとパスワードを入力してください');
       if(p.length<6) return showErr('パスワードは6文字以上にしてください');
+      // 登録の時点で規約・ポリシーへの同意を取る(レビュー指摘 中37)
+      if(!document.getElementById('aAgree').checked)
+        return showErr('利用規約とプライバシーポリシーへの同意が必要です');
       e.currentTarget.disabled = true;
       try{
         const r = await authSignUp(m,p);

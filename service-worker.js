@@ -4,7 +4,7 @@
 
    更新時の考え方: CACHE_VERSION を上げると古いキャッシュを破棄して取り直す。
    語彙データやUIを更新して app.html を差し替えたら、必ずここも上げること。 */
-const CACHE_VERSION = 'thai-vocab-v6.5-d2eef00c';
+const CACHE_VERSION = 'thai-vocab-v6.5-a2161f7d';
 const CORE_ASSETS = [
   // 紹介ページ('./')はここに入れない。
   // 入れると内容を更新しても端末に古いまま残り続ける。
