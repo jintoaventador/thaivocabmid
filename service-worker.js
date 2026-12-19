@@ -3,8 +3,9 @@
    以降はオフラインでも起動できるようにする(約4MBを1回だけダウンロード)。
 
    更新時の考え方: CACHE_VERSION を上げると古いキャッシュを破棄して取り直す。
-   語彙データやUIを更新して app.html を差し替えたら、必ずここも上げること。 */
-const CACHE_VERSION = 'thai-vocab-v6.5-a2161f7d';
+   この値は build_site.py が公開物すべての中身のハッシュから自動で付けるので、
+   手で上げる必要はない(レビュー指摘 中18)。ここに書いてある値は雛形。 */
+const CACHE_VERSION = 'thai-vocab-v6.5-5785bb7b';
 const CORE_ASSETS = [
   // 紹介ページ('./')はここに入れない。
   // 入れると内容を更新しても端末に古いまま残り続ける。
@@ -57,8 +58,14 @@ self.addEventListener('fetch', (event) => {
           if (res.ok) {
             const copy = res.clone();
             caches.open(CACHE_VERSION).then((c) => c.put(req, copy));
+            return res;
           }
-          return res;
+          // 404 などで失敗したときも、キャッシュがあればそちらを見せる
+          // (レビュー指摘 低50)。保存しないだけでは、アップロードの合間に
+          // 開いた人にエラー画面が出てしまう。
+          return caches.match(req)
+            .then((cached) => cached || caches.match('./app.html'))
+            .then((fallback) => fallback || res);
         })
         .catch(() => caches.match(req).then((r) => r || caches.match('./app.html')))
     );

@@ -1,0 +1,17 @@
+{
+ "_note": "この公開物がどの元データから作られたかの記録。戻すときの手がかり。",
+ "built_at": "2026-12-19T15:46:13+09:00",
+ "app": "app.html",
+ "vocab_count": 5263,
+ "levels": {
+  "基礎": 986,
+  "準2級": 1873,
+  "2級": 2122,
+  "1級": 282
+ },
+ "source_xlsx_sha12": "7012aa039432",
+ "vocab_json_sha12": "c9ec31957d90",
+ "overrides_sha12": "4aa6e7c4b106",
+ "id_ledger_sha12": "c18d86bbc70b",
+ "paid_version": "647f6d8b7b73"
+}
