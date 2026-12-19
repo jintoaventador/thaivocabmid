@@ -42,11 +42,16 @@ header.top .thai-mark{font-family:'Noto Serif Thai',serif;color:var(--gold-deep)
   .icon-btn{padding:7px 9px;font-size:11px;}
   .premium-btn{padding:7px 10px;font-size:11px;}
 }
-@media (max-width:365px){
-  /* 320px級ではボタンが並びきらないので、見出しとボタンを2段にする */
+@media (max-width:520px){
+  /* 見出しとボタンを2段にする。
+     ログインのボタンが増えてから、横一列では見出しが押し潰されて
+     「タイ語単語帳」が見切れるようになった(390px級の端末で発生)。
+     ボタンの文字数はログインの状態で変わるので、閾値は広めに取る。 */
   header.top{flex-wrap:wrap;}
   header.top>div:first-child{flex:1 0 100%;}
   .head-btns{width:100%;justify-content:flex-end;}
+}
+@media (max-width:365px){
   .ib-label{display:none;}        /* 「検索🔍」→「🔍」 */
   .premium-btn{padding:7px 9px;font-size:11px;}
 }
@@ -451,7 +456,8 @@ select.catsel{border:1px solid var(--line);background:var(--panel);color:var(--i
 
 /* ---- アカウント / クラウド同期 ---- */
 .head-btns{display:flex;gap:7px;align-items:center;flex:0 0 auto;}
-.account-btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;
+.account-btn{max-width:45vw;overflow:hidden;text-overflow:ellipsis;
+  border:1px solid var(--line);background:var(--panel);border-radius:999px;
   padding:8px 13px;font-size:12px;font-weight:700;cursor:pointer;
   font-family:'Zen Kaku Gothic New',sans-serif;white-space:nowrap;color:var(--ink-soft);}
 .account-btn.on{background:var(--jade);color:#fff;border-color:var(--jade);}

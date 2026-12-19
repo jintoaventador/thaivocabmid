@@ -5,6 +5,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;600&family=Shippori+Mincho:wght@700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="icons/icon-192.png">
+<script>
+/* 確認メールのリンクは Supabase の Site URL に戻ってくる。設定が
+   「https://thaitango.com」(トップ)になっていると、トークンを付けたまま
+   この紹介ページに着地し、利用者はログインされないまま置き去りになる。
+   設定に関わらず拾えるよう、ここで受け止めてアプリへ渡す。
+   読み込みの最初に実行したいので、外部ファイルにせずここに置く。 */
+(function(){
+  var h = location.hash || '';
+  if (h.indexOf('access_token=') < 0 && h.indexOf('error') < 0) return;
+  location.replace('./app.html' + h);
+})();
+</script>
 <link rel="stylesheet" href="shared.css">
 <style>
 /* ---- 背景の装飾。タイ文字をうっすら敷いて紙面に表情を出す ---- */
