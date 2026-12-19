@@ -5,7 +5,7 @@
    更新時の考え方: CACHE_VERSION を上げると古いキャッシュを破棄して取り直す。
    この値は build_site.py が公開物すべての中身のハッシュから自動で付けるので、
    手で上げる必要はない(レビュー指摘 中18)。ここに書いてある値は雛形。 */
-const CACHE_VERSION = 'thai-vocab-v6.5-16cb5dd1';
+const CACHE_VERSION = 'thai-vocab-v6.5-3e149352';
 const CORE_ASSETS = [
   // 紹介ページ('./')はここに入れない。
   // 入れると内容を更新しても端末に古いまま残り続ける。
